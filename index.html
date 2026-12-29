@@ -1,136 +1,624 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#8bdcf0"><title>Cake Planet 3D</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bdcf0;font-family:system-ui,sans-serif;color:white}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}.glass{background:#1b2a38c9;border:1px solid #ffffff35;backdrop-filter:blur(12px);border-radius:16px;box-shadow:0 8px 26px #16243238}.brand{position:absolute;top:14px;left:14px;padding:10px 14px;font-weight:900;letter-spacing:1px}.brand small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:#c5dbe2}.stats{position:absolute;top:14px;right:14px;padding:10px 14px;display:flex;gap:15px;font-weight:800}.stats small{display:block;font-size:9px;color:#c5dbe2;font-weight:500}.tool{position:absolute;left:14px;top:82px;padding:11px 14px;width:225px;font-size:11px}.tool strong{color:#ffe49a}.tool small{display:block;color:#c5dbe2;margin-top:3px}.meter{height:5px;background:#ffffff30;border-radius:8px;margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:#ffbf69;width:0}.help{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);padding:8px 13px;font-size:10px;white-space:nowrap;color:#e5f2f4}.toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;font-weight:900;opacity:0;transition:.2s}.toast.show{opacity:1}.crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:5;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 4px #17202a, inset 0 0 3px #17202a}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #17202a}.crosshair:before{width:2px;height:26px;left:6.5px;top:-5.5px}.crosshair:after{height:2px;width:26px;top:6.5px;left:-5.5px}.aimLabel{position:fixed;top:calc(50% + 22px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 4px #17202a;pointer-events:none;white-space:nowrap}.mobile{display:none;position:absolute;bottom:26px;left:18px;right:18px;justify-content:space-between;align-items:end;pointer-events:none}.stick{width:128px;height:128px;border-radius:50%;background:#1b2a3866;border:1px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}.nub{position:absolute;width:52px;height:52px;border-radius:50%;background:#ffffff9c;border:2px solid white;left:38px;top:38px}.jump{pointer-events:auto;width:58px;height:58px;border-radius:50%;border:2px solid #ffffffaa;background:#56a8d9e8;color:white;font-size:21px;font-weight:900;touch-action:none;margin-right:8px}.bite{pointer-events:auto;width:82px;height:82px;border-radius:50%;border:3px solid #ffffffaa;background:#e97859e8;color:white;font-size:27px;font-weight:900;touch-action:none}.bite small{display:block;font-size:8px}@media(max-width:700px){.mobile{display:flex}.help{display:none}.tool{top:77px;width:185px;font-size:10px}.brand{top:8px;left:8px;font-size:12px}.stats{top:8px;right:8px;padding:8px 10px;gap:9px;font-size:13px}.brand,.stats{padding:8px 10px}.brand small{font-size:8px}}
-</style></head><body><div id="hud"><div class="brand glass">🌿 CAKE PLANET<small>С виду — обычный город. Внутри — торт.</small></div><div class="stats glass"><div>🍴 <span id="eaten">0</span><small>съедено</small></div><div>🍰 <span id="crumbs">0</span><small>крошек</small></div></div><div class="crosshair"></div><div class="aimLabel" id="aimLabel">Наведи на землю</div><div class="tool glass">ИНСТРУМЕНТ: <strong id="tool">👐 Руки</strong><small id="desc">Ешь медленно, но уверенно</small><div class="meter"><i id="bar"></i></div><small id="next">Ложка — 12 крошек</small></div><div class="help glass">WASD — движение · Space — прыжок · мышь — обзор · ПКМ — укус</div><div id="toast" class="toast glass"></div><div class="mobile"><div class="stick" id="stick"><div class="nub" id="nub"></div></div><div style="display:flex;align-items:end;pointer-events:none"><button class="jump" id="jump" style="pointer-events:auto">↑</button><button class="bite" id="bite">😋<small>КУСАТЬ</small></button></div></div></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91def1);scene.fog=new THREE.Fog(0x91def1,35,100);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5faff,0x95614b,2.0));const sun=new THREE.DirectionalLight(0xfff0d2,3.2);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-40;sun.shadow.camera.right=40;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40;scene.add(sun);
-const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const sponge=mat(0x9b6039),sponge2=mat(0xb87948),cream=mat(0xf6d9b5),icing=mat(0x68432e),grass=mat(0x68a95a),grass2=mat(0x79bb66),roadMat=mat(0x454b50),sidewalkMat=mat(0xb9b5a5),leaf=mat(0x397d48),leaf2=mat(0x65a653),berry=mat(0xe84c62),wood=mat(0x76513a),wallA=mat(0xf0c58c),wallB=mat(0xd98f79),roofMat=mat(0x984f42),windowMat=new THREE.MeshStandardMaterial({color:0x9edce8,roughness:.25,metalness:.1});
-const ground=new THREE.Mesh(new THREE.CircleGeometry(80,80),mat(0x79c6a0));ground.rotation.x=-Math.PI/2;ground.position.y=-2.4;ground.receiveShadow=true;scene.add(ground);
-// Прочное несъедобное основание ровно под нижним слоем торта.
-const foundation=new THREE.Mesh(new THREE.CylinderGeometry(17.35,17.35,.3,64),mat(0x9a6040));foundation.position.y=-.35;foundation.receiveShadow=true;foundation.castShadow=true;scene.add(foundation);
-const group=new THREE.Group();scene.add(group);const pieces=[];const treeColliders=[];const SIZE=.75,COUNT=46;
-function heightAt(x,z){let d=Math.hypot(x,z),edge=Math.max(0,1-d/18);return .35+Math.max(0,edge)*2.1+Math.sin(x*.31)*.35+Math.cos(z*.27)*.32+Math.sin((x+z)*.19)*.22}
-function cakePiece(x,z){let topY=heightAt(x,z),h=topY+.2,g=new THREE.Group();g.position.set(x,0,z);
- // Снаружи — обычная земля. В боковом разрезе открываются бисквит и крем.
- const base=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.012,h,SIZE+.012),sponge);base.position.y=(topY-.2)/2;base.castShadow=true;base.receiveShadow=true;g.add(base);
- const filling=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.018,.16,SIZE+.018),cream);filling.position.y=-.2+h*.43;g.add(filling);
- const lower=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.02,.12,SIZE+.02),icing);lower.position.y=-.2+.22;g.add(lower);
- const turf=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.025,.12,SIZE+.025),Math.random()<.18?grass2:grass);turf.position.y=topY-.015;turf.castShadow=true;g.add(turf);
- group.add(g);pieces.push({x,z,mesh:g,alive:true});}
-for(let ix=-COUNT/2;ix<COUNT/2;ix++)for(let iz=-COUNT/2;iz<COUNT/2;iz++){let x=ix*SIZE,z=iz*SIZE;if(Math.hypot(x,z)<17.2)cakePiece(x,z)}
-// Плавные зелёные холмы — обычный рельеф города.
-for(let i=0;i<7;i++){const a=i/7*Math.PI*2,x=Math.cos(a)*11,z=Math.sin(a)*11,r=2.1+Math.random()*1.1;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),grass2);hill.position.set(x,heightAt(x,z)-.15,z);hill.scale.set(r,.55+Math.random()*.25,r*.82);hill.castShadow=true;hill.receiveShadow=true;scene.add(hill)}
-// Городские деревья с естественными кронами.
-for(let i=0;i<30;i++){let a=Math.random()*Math.PI*2,r=5+Math.random()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>15)continue;let y=heightAt(x,z);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.35,9),wood);trunk.position.set(x,y+.66,z);trunk.castShadow=true;scene.add(trunk);treeColliders.push({x,z,r:.5});let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),Math.random()<.5?leaf:leaf2);crown.position.set(x,y+1.7,z);crown.scale.set(1,1.12,.95);crown.castShadow=true;crown.receiveShadow=true;scene.add(crown);let crown2=new THREE.Mesh(new THREE.IcosahedronGeometry(.53,1),leaf);crown2.position.set(x+.48,y+1.55,z+.12);scene.add(crown2)}
-// Дороги, тротуары и разметка.
-function road(x,z,w,d){const y=heightAt(x,z)+.075;const curb=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.12,d+.42),sidewalkMat);curb.position.set(x,y-.055,z);scene.add(curb);const slab=new THREE.Mesh(new THREE.BoxGeometry(w,.09,d),roadMat);slab.position.set(x,y,z);slab.receiveShadow=true;scene.add(slab);if(w>d){for(let k=-Math.floor(w/2)+1;k<w/2;k+=2){const mark=new THREE.Mesh(new THREE.BoxGeometry(.85,.012,.09),mat(0xf3e7b6));mark.position.set(x+k,y+.052,z);scene.add(mark)}}else{for(let k=-Math.floor(d/2)+1;k<d/2;k+=2){const mark=new THREE.Mesh(new THREE.BoxGeometry(.09,.012,.85),mat(0xf3e7b6));mark.position.set(x,y+.052,z+k);scene.add(mark)}}}
-road(0,0,29,2.2);road(0,0,2.2,29);
-// Небольшие домики с окнами и скатными крышами.
-function house(x,z,color){const y=heightAt(x,z)+.12,w=2.25,d=2.05,h=1.65;const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),color);body.position.set(x,y+h/2,z);body.castShadow=true;body.receiveShadow=true;scene.add(body);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.75,.95,4),roofMat);roof.position.set(x,y+h+.42,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);for(const s of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.48,.52,.035),windowMat);win.position.set(x+s*.62,y+.92,z+d/2+.025);scene.add(win);const sideWin=new THREE.Mesh(new THREE.BoxGeometry(.035,.52,.48),windowMat);sideWin.position.set(x+w/2+.025,y+.92,z+s*.55);scene.add(sideWin)}const door=new THREE.Mesh(new THREE.BoxGeometry(.42,.9,.05),wood);door.position.set(x-.55,y+.45,z+d/2+.04);scene.add(door)}
-house(-7,-6,wallA);house(7,-6,wallB);house(-7,6,mat(0xe8d8a8));house(7,6,mat(0xb9d3c4));
-// floating candy clouds
-for(let i=0;i<12;i++){let cloud=new THREE.Group();let x=(Math.random()-.5)*65,z=(Math.random()-.5)*65,y=13+Math.random()*9;for(let j=0;j<4;j++){let puff=new THREE.Mesh(new THREE.SphereGeometry(1.15,9,7),mat(0xffffff,.98));puff.position.set(j*.8,Math.random()*.4,0);puff.scale.set(1.2,.65,.8);cloud.add(puff)}cloud.position.set(x,y,z);scene.add(cloud)}
-// player model
-const player=new THREE.Group();scene.add(player);const skin=mat(0xf0bd91),shirt=mat(0xe86f54),pants=mat(0x345579),dark=mat(0x49352e);
-function ball(parent,m,x,y,z,sx,sy,sz){let o=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,4,8),shirt);body.position.y=1.05;body.castShadow=true;player.add(body);ball(player,skin,0,1.82,0,.32,.34,.3);ball(player,dark,0,2.03,-.05,.34,.18,.31);for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,7),pants);leg.position.set(s*.17,.42,0);leg.castShadow=true;player.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.43,3,7),skin);arm.position.set(s*.43,1.15,0);arm.rotation.z=s*.22;player.add(arm)}
-let toolMesh=new THREE.Group();toolMesh.position.set(.56,1.05,.12);player.add(toolMesh);
-// Отдельная рука и инструмент в пространстве камеры для режима от первого лица
-const firstPersonRig=new THREE.Group();camera.add(firstPersonRig);firstPersonRig.position.set(.42,-.38,-.72);
-const fpArm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,8),skin);fpArm.rotation.z=-.42;fpArm.position.set(-.05,-.05,.12);firstPersonRig.add(fpArm);
-const fpHand=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),skin);fpHand.position.set(.12,.12,-.05);firstPersonRig.add(fpHand);
-const fpTool=new THREE.Group();firstPersonRig.add(fpTool);let firstPerson=true;player.visible=false;firstPersonRig.visible=true;
-const tools=[['👐 Руки','Ешь медленно',0,.8],['🥄 Ложка','Кусает быстрее',12,.48],['🍴 Вилка','Увеличенный укус',35,.3],['🔪 Нож','Срезает куски',75,.2],['⛏️ Лопатка','Большие куски',140,.12]];let level=0,eaten=0,crumbs=0,eatClock=0,isEating=false;
-function setTool(){toolMesh.clear();fpTool.clear();if(level===0){for(let j=0;j<4;j++){let f=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.16,3,5),skin);f.position.set(.03+j*.055,-.02,.08);toolMesh.add(f);let ff=f.clone();ff.position.set(.12+j*.045,.1,-.12);fpTool.add(ff)}}else{let handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.48,8),wood);handle.rotation.z=Math.PI/2;handle.position.x=.13;toolMesh.add(handle);let head;if(level===1)head=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),mat(0xdce5e8,.25));else if(level===2)head=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,4),mat(0xdce5e8,.3));else head=new THREE.Mesh(new THREE.BoxGeometry(.36,.09,.3),mat(0xc9d2d7,.3));head.position.x=.42;head.rotation.z=level===2?-.7:0;toolMesh.add(head);let fh=handle.clone();fh.position.set(.24,-.02,-.16);fpTool.add(fh);let fhead=head.clone();fhead.position.set(.48,.02,-.18);fpTool.add(fhead)}}
-function ui(){document.querySelector('#eaten').textContent=eaten;document.querySelector('#crumbs').textContent=crumbs;document.querySelector('#tool').textContent=tools[level][0];document.querySelector('#desc').textContent=tools[level][1];let n=tools[level+1];document.querySelector('#next').textContent=n?n[0]+' — '+n[2]+' крошек':'Все инструменты открыты';document.querySelector('#bar').style.width=n?Math.min(100,crumbs/n[2]*100)+'%':'100%'}
-let toastTimer;function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1500)}
-setTool();ui();
-const raycaster=new THREE.Raycaster();raycaster.far=9;let aimedPiece=null;
-const aimLabel=document.querySelector('#aimLabel');
-const targetRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95}));
-targetRing.rotation.x=-Math.PI/2;targetRing.visible=false;scene.add(targetRing);
-function supportAt(x,z){
- let best=null,bd=Infinity;
- for(const p of pieces){if(!p.alive)continue;const dx=Math.abs(x-p.x),dz=Math.abs(z-p.z);
-  if(dx<=SIZE*.5+PLAYER_RADIUS&&dz<=SIZE*.5+PLAYER_RADIUS){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=p}}
- }
- // Несъедобное основание под всем островом: до него можно докопаться, но оно не исчезает.
- return best?{y:heightAt(best.x,best.z)+.1,piece:best}:{y:GROUND_Y,piece:null};
-}
-function updateAim(){
- raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- const roots=pieces.filter(p=>p.alive).map(p=>p.mesh);
- const hits=raycaster.intersectObjects(roots,true);aimedPiece=null;
- if(hits.length){
-  let node=hits[0].object;while(node&&node.parent!==group)node=node.parent;
-  if(node)aimedPiece=pieces.find(p=>p.mesh===node)||null;
- }
- if(aimedPiece){
-  targetRing.position.set(aimedPiece.x,heightAt(aimedPiece.x,aimedPiece.z)+.16,aimedPiece.z);targetRing.visible=true;
-  aimLabel.textContent='Кусать землю · '+tools[level][0];
- }else{targetRing.visible=false;aimLabel.textContent='Наведи прицел на торт'}
-}
-function makeCrumbs(piece){
- const pos=new THREE.Vector3(piece.x,heightAt(piece.x,piece.z)+.25,piece.z);
- for(let i=0;i<3;i++){
-  const bit=new THREE.Mesh(new THREE.BoxGeometry(.09,.08,.09),i%2?cream:sponge2);
-  bit.position.copy(pos);bit.position.x+=(Math.random()-.5)*.65;bit.position.z+=(Math.random()-.5)*.65;
-  bit.castShadow=true;scene.add(bit);
-  const vx=(Math.random()-.5)*2, vz=(Math.random()-.5)*2, vy=1.5+Math.random()*1.5, born=performance.now();
-  flyingCrumbs.push({mesh:bit,vx,vy,vz,born});
- }
-}
-const flyingCrumbs=[];
-function bite(){
- if(!aimedPiece||!aimedPiece.alive){toast('Наведи прицел на землю');return}
- // Инструмент вырезает неровный фрагмент из нескольких соседних блоков.
- const center=aimedPiece, candidates=pieces.filter(p=>p.alive&&Math.hypot(p.x-center.x,p.z-center.z)<(level>=3?1.25:level===2?1.05:.8));
- candidates.sort((a,b)=>Math.hypot(a.x-center.x,a.z-center.z)-Math.hypot(b.x-center.x,b.z-center.z));
- const maxBites=[1,1,2,3,4][level], count=Math.min(maxBites,candidates.length);
- for(const p of candidates.slice(0,count)){
-  p.alive=false;group.remove(p.mesh);makeCrumbs(p);eaten++;crumbs+=1+(Math.random()<.35?1:0);
- }
- targetRing.visible=false;
- if(level<tools.length-1&&crumbs>=tools[level+1][2]){level++;setTool();toast('Новый инструмент: '+tools[level][0])}
- ui();if(eaten%8===0)toast('Ням! Откусил кусок торта 🍰')
-}
-let yaw=0,pitch=.28,keys={},move={x:0,y:0},drag=false,lastX=0,lastY=0,grounded=false;
-const PLAYER_RADIUS=.28,GROUND_Y=-.2;player.position.set(0,heightAt(0,0)-.15,0);const spawnFloor=supportAt(0,0);if(spawnFloor)player.position.y=spawnFloor.y-.15;player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;
-// Камера: свободный обзор мышью без удерживания кнопки (Pointer Lock).
-let mouseLocked=false;
-renderer.domElement.addEventListener('click',()=>{if(!('ontouchstart'in window)&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===renderer.domElement;});
-document.addEventListener('mousemove',e=>{if(mouseLocked){yaw-=e.movementX*.0025;pitch=Math.max(-.72,Math.min(.72,pitch+e.movementY*.0025));}});
-let touchLook=false,touchX=0,touchY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchLook=true;touchX=e.clientX;touchY=e.clientY;}});
-renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&e.pointerType==='touch'){yaw-=(e.clientX-touchX)*.005;pitch=Math.max(-.72,Math.min(.72,pitch+(e.clientY-touchY)*.005));touchX=e.clientX;touchY=e.clientY;}});
-addEventListener('pointerup',e=>{if(e.pointerType==='touch')touchLook=false;});addEventListener('pointercancel',()=>touchLook=false);
-renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-function jump(){if(grounded){verticalVelocity=6.2;grounded=false;}}
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE')isEating=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')isEating=false});
-renderer.domElement.addEventListener('dblclick',e=>{if(e.button===0){e.preventDefault();bite();}});
-renderer.domElement.addEventListener('contextmenu',e=>{e.preventDefault();bite();});
-document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
-const biteBtn=document.querySelector('#bite');biteBtn.addEventListener('pointerdown',e=>{e.preventDefault();isEating=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>biteBtn.addEventListener(ev,()=>isEating=false));
-const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);updateStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e)});function updateStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);move.x=Math.cos(a)*len/38;move.y=Math.sin(a)*len/38;nub.style.transform='translate('+move.x*38+'px,'+move.y*38+'px)'}function resetStick(){stickId=null;move={x:0,y:0};nub.style.transform=''}
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stick.addEventListener(ev,resetStick));
-let prev=performance.now();function animate(now){let dt=Math.min(.04,(now-prev)/1000);prev=now;let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+move.y;let len=Math.hypot(mx,mz);if(len>.08){mx/=Math.max(1,len);mz/=Math.max(1,len);let forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);let nx=THREE.MathUtils.clamp(player.position.x+(rightX*mx+forwardX*mz)*dt*5,-16.5,16.5),nz=THREE.MathUtils.clamp(player.position.z+(rightZ*mx+forwardZ*mz)*dt*5,-16.5,16.5);
- const currentFloor=supportAt(player.position.x,player.position.z),nextFloor=supportAt(nx,nz);
- let blocked=treeColliders.some(t=>Math.hypot(nx-t.x,nz-t.z)<t.r+PLAYER_RADIUS);
- if(!blocked&&Math.hypot(nx,nz)<17.2&&(!nextFloor||!currentFloor||nextFloor.y<=currentFloor.y+.65)){player.position.x=nx;player.position.z=nz;}
- player.rotation.y=Math.atan2(rightX*mx+forwardX*mz,rightZ*mx+forwardZ*mz)}
- const floor=supportAt(player.position.x,player.position.z);
- if(floor&&player.position.y<=floor.y+.12){player.position.y=floor.y-.15;verticalVelocity=0}
- else{verticalVelocity-=16*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<GROUND_Y-.15){player.position.y=GROUND_Y-.15;verticalVelocity=0;}}
- for(let i=flyingCrumbs.length-1;i>=0;i--){const b=flyingCrumbs[i];const age=(now-b.born)/1000;b.vy-=7*dt;b.mesh.position.x+=b.vx*dt;b.mesh.position.y+=b.vy*dt;b.mesh.position.z+=b.vz*dt;b.mesh.rotation.x+=dt*5;if(age>1.1){scene.remove(b.mesh);flyingCrumbs.splice(i,1)}}
-updateAim();if(isEating){eatClock+=dt;if(eatClock>tools[level][3]){eatClock=0;bite()}}else eatClock=0;
-let target=new THREE.Vector3(player.position.x,player.position.y+1.35,player.position.z);camera.position.set(target.x,target.y+.18,target.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-pitch;
-body.rotation.x=isEating?Math.sin(now*.018)*.16:0;toolMesh.rotation.z=isEating?Math.sin(now*.025)*.25:0;firstPersonRig.position.y=-.38+(isEating?Math.sin(now*.025)*.12:0);fpTool.rotation.x=isEating?Math.sin(now*.025)*.22:0;
-renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#87d8f5">
+  <title>Cake Planet 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #87d8f5;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    .glass {
+      background: rgba(24, 38, 52, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      box-shadow: 0 8px 26px rgba(18, 30, 44, 0.25);
+    }
+    .brand {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 10px 14px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+    }
+    .brand small {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: #cde3ea;
+    }
+    .stats {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 10px 14px;
+      display: flex;
+      gap: 15px;
+      font-weight: 800;
+    }
+    .stats small {
+      display: block;
+      font-size: 9px;
+      color: #cde3ea;
+      font-weight: 500;
+    }
+    .tool {
+      position: absolute;
+      left: 14px;
+      top: 82px;
+      padding: 11px 14px;
+      width: 248px;
+      font-size: 11px;
+      pointer-events: auto;
+    }
+    .tool strong { color: #ffe49a; }
+    .tool small {
+      display: block;
+      color: #cde3ea;
+      margin-top: 3px;
+    }
+    .meter {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #ffbf69, #ff8f54);
+      width: 0;
+      transition: width 0.2s ease;
+    }
+    .meter i.full {
+      background: linear-gradient(90deg, #ff6b6b, #ff3b30);
+    }
+    .shopBtn {
+      margin-top: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .shopBtn:hover { background: rgba(255, 255, 255, 0.24); }
+    .shopBtn.ready {
+      background: linear-gradient(90deg, #f5a623, #f27121);
+      border-color: #ffe49a;
+      box-shadow: 0 0 14px rgba(245, 166, 35, 0.55);
+    }
+    .findBtn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid rgba(130, 226, 255, 0.4);
+      border-radius: 10px;
+      background: rgba(56, 174, 224, 0.22);
+      color: #dff7ff;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .findBtn:hover { background: rgba(56, 174, 224, 0.36); }
+    .findBtn.active {
+      background: linear-gradient(90deg, #1ea7d6, #32c997);
+      border-color: #b4ffea;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(50, 201, 151, 0.5);
+    }
+    .finaleBtn {
+      display: none;
+      margin-top: 6px;
+      width: 100%;
+      padding: 9px 10px;
+      border: 1.5px solid #ffe49a;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #ff5e7e, #ff9a44, #ffd447);
+      color: #1c1420;
+      font-weight: 900;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 166, 68, 0.75);
+    }
+    .buildBtn {
+      display: none;
+      margin-top: 6px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid rgba(126, 255, 178, 0.55);
+      border-radius: 10px;
+      background: rgba(46, 184, 114, 0.28);
+      color: #e2ffef;
+      font-weight: 900;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .buildBtn.active {
+      background: linear-gradient(90deg, #2ecc71, #1abc9c);
+      border-color: #c2ffe0;
+      color: #0e2418;
+      box-shadow: 0 0 14px rgba(46, 204, 113, 0.6);
+    }
+    #finaleModal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 18, 30, 0.55);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+      z-index: 30;
+      padding: 18px;
+    }
+    #finaleModal.open { display: flex; }
+    .finaleCard {
+      width: min(440px, 100%);
+      padding: 22px 24px;
+      text-align: center;
+    }
+    .finaleCard h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: #ffe46b;
+    }
+    .finaleCard p {
+      margin: 6px 0 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #eaf5f7;
+    }
+    .finaleStats {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffcf70;
+      margin-bottom: 14px;
+    }
+    .giftReveal {
+      display: none;
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 224, 107, 0.16);
+      border: 1px solid #ffe46b;
+      font-weight: 800;
+      color: #fff6cc;
+      font-size: 13px;
+    }
+    .giftReveal.open { display: block; }
+    .finaleActions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .finaleActionBtn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: linear-gradient(90deg, #ff8f54, #f5b81d);
+      color: #1c1420;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .finaleActionBtn.secondary {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+    #cheatPanel {
+      position: fixed;
+      right: 14px;
+      top: 78px;
+      width: 235px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      z-index: 25;
+    }
+    #cheatPanel.open { display: flex; }
+    #cheatPanel h3 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      color: #ffe49a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cheatBtn {
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cheatBtn:hover { background: rgba(255, 255, 255, 0.24); }
+    .zoneHint {
+      position: absolute;
+      bottom: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 16px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffe89e;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    .zoneHint.show { opacity: 1; }
+    .help {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      font-size: 11px;
+      white-space: nowrap;
+      color: #eaf5f7;
+    }
+    .toast {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 18px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 5;
+      border: 1.5px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 4px #17202a, inset 0 0 3px #17202a;
+    }
+    .crosshair:before, .crosshair:after {
+      content: "";
+      position: absolute;
+      background: #fff;
+      box-shadow: 0 0 3px #17202a;
+    }
+    .crosshair:before {
+      width: 2px;
+      height: 26px;
+      left: 6.5px;
+      top: -5.5px;
+    }
+    .crosshair:after {
+      height: 2px;
+      width: 26px;
+      top: 6.5px;
+      left: -5.5px;
+    }
+    .aimLabel {
+      position: fixed;
+      top: calc(50% + 22px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 4px #17202a;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    /* Shop Modal */
+    #shopModal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 22, 32, 0.56);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      z-index: 20;
+      padding: 16px;
+    }
+    #shopModal.open { display: flex; }
+    .shopCard {
+      width: min(460px, 100%);
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px;
+    }
+    .shopHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .shopHeader h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .shopBalance {
+      font-weight: 900;
+      color: #ffe49a;
+      font-size: 14px;
+    }
+    .shopClose {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .shopTabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .shopTab {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #d6e7ec;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .shopTab.active {
+      background: rgba(255, 228, 154, 0.22);
+      border-color: #ffe49a;
+      color: #fff;
+    }
+    .shopList {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .shopItem {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .shopItem.equipped {
+      border-color: #ffe49a;
+      background: rgba(255, 228, 154, 0.12);
+    }
+    .shopInfo strong {
+      display: block;
+      font-size: 13px;
+    }
+    .shopInfo small {
+      display: block;
+      font-size: 10px;
+      color: #cde3ea;
+      margin-top: 2px;
+    }
+    .shopMeta {
+      font-size: 10px;
+      color: #ffe49a;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+    .shopAction {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .shopAction:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .shopAction.buy {
+      background: linear-gradient(90deg, #43b581, #2e9e6b);
+      border-color: #9ff5cc;
+    }
+    .shopAction.equip {
+      background: rgba(86, 168, 217, 0.85);
+    }
+    .mobile {
+      display: none;
+      position: absolute;
+      bottom: 26px;
+      left: 18px;
+      right: 18px;
+      justify-content: space-between;
+      align-items: end;
+      pointer-events: none;
+    }
+    .stick {
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background: rgba(27, 42, 56, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .nub {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65);
+      border: 2px solid #fff;
+      left: 38px;
+      top: 38px;
+    }
+    .jump {
+      pointer-events: auto;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      background: rgba(86, 168, 217, 0.92);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 900;
+      touch-action: none;
+      margin-right: 10px;
+    }
+    .bite {
+      pointer-events: auto;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      background: rgba(233, 120, 89, 0.92);
+      color: #fff;
+      font-size: 27px;
+      font-weight: 900;
+      touch-action: none;
+    }
+    .bite small {
+      display: block;
+      font-size: 8px;
+    }
+    @media (max-width: 768px) {
+      .mobile { display: flex; }
+      .help { display: none; }
+      .tool { top: 74px; width: 205px; font-size: 10px; }
+      .brand { top: 8px; left: 8px; font-size: 12px; padding: 8px 10px; }
+      .stats { top: 8px; right: 8px; padding: 8px 10px; gap: 9px; font-size: 12px; }
+      .brand small { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="brand glass">
+      🍰 CAKE PLANET
+      <small>Ешь мир · продавай у лавки · покупай инструменты</small>
+    </div>
+    <div class="stats glass">
+      <div>🌍 <span id="worldPct">0.0%</span><small>мир съеден</small></div>
+      <div>🎒 <span id="bag">0/15</span><small>сумка</small></div>
+      <div>💰 <span id="coins">0</span><small>монеты</small></div>
+      <div>🐶 <span id="dogsCount">нет</span><small>собака</small></div>
+      <div>🍴 <span id="eaten">0</span><small>укусов</small></div>
+    </div>
+    <div class="crosshair"></div>
+    <div class="aimLabel" id="aimLabel">Наведи на любой объект или землю</div>
+    <div class="tool glass">
+      ИНСТРУМЕНТ: <strong id="tool">👐 Голые руки</strong>
+      <small id="desc">Скорость: 0.74 ук/с</small>
+      <div class="meter"><i id="bar"></i></div>
+      <small id="bagInfo">Сумка: 0 / 15 · продай у лавки</small>
+      <button class="shopBtn" id="shopBtn">🛒 Магазин (B)</button>
+      <button class="findBtn" id="findBtn">🔍 Найти еду (Q)</button>
+      <button class="finaleBtn" id="finaleBtn">🌀 СХАВАТЬ ВСЁ! (Shift+Alt+H)</button>
+      <button class="buildBtn" id="buildBtn">🔨 Строить мир (T)</button>
+    </div>
+    <div id="zoneHint" class="zoneHint glass">🍰 Зона лавки · Нажми B или «🛒 Магазин», чтобы купить инструмент</div>
+    <div class="help glass">Клик — обзор · WASD — ходьба · Space — прыжок · ЛКМ / ПКМ / E — кусать · B — магазин · Q — поиск еды</div>
+    <div id="toast" class="toast glass"></div>
+    <div id="shopModal">
+      <div class="shopCard glass">
+        <div class="shopHeader">
+          <h2>🛒 Магазин</h2>
+          <div class="shopBalance">💰 <span id="shopCoins">0</span></div>
+          <button class="shopClose" id="shopClose">✕</button>
+        </div>
+        <div class="shopTabs">
+          <button class="shopTab active" id="tabTools">🍴 Инструм.</button>
+          <button class="shopTab" id="tabBags">🎒 Сумки</button>
+          <button class="shopTab" id="tabDogs">🐶 Собака</button>
+        </div>
+        <div class="shopList" id="shopList"></div>
+      </div>
+    </div>
+    <div id="cheatPanel" class="glass">
+      <h3>🛠️ ЧИТ-ПАНЕЛЬ <button class="shopClose" id="cheatClose" style="padding:2px 7px;font-size:10px">✕</button></h3>
+      <button class="cheatBtn" data-cheat="coins">💰 +1000 монет (Shift+1)</button>
+      <button class="cheatBtn" data-cheat="maxAll">⚡ Прокачать ВСЁ (Shift+2)</button>
+      <button class="cheatBtn" data-cheat="sell">🎒 Продать сумку (Shift+3)</button>
+      <button class="cheatBtn" data-cheat="speed">🚀 Супер-скорость (Shift+4)</button>
+      <button class="cheatBtn" data-cheat="tpCart">🛒 Тележка ко мне (Shift+5)</button>
+      <button class="cheatBtn" data-cheat="build">🔨 Режим стройки (T)</button>
+      <button class="cheatBtn" data-cheat="finale">🌀 Финал + Салют (Shift+Alt+H)</button>
+    </div>
+    <div id="finaleModal">
+      <div class="finaleCard glass">
+        <h1>🎆 МОЛОДЕЦ, НУ ТЫ И ОБЖОРА! 🍰</h1>
+        <p>Ты реально схавал ВЕСЬ город Cake Planet до самой подставки! Конец игры!</p>
+        <div class="finaleStats" id="finaleStats"></div>
+        <div class="giftReveal" id="giftReveal">
+          🎁 ПОДАРОК ОТКРЫТ!<br>
+          👑 Титул: «Великий Пожиратель Тортов» + 🔨 Суперспособность «Строить мир заново» (нажми T)!
+        </div>
+        <div class="finaleActions">
+          <button class="finaleActionBtn" id="giftBtn">🎁 Открыть подарок</button>
+          <button class="finaleActionBtn secondary" id="finaleCloseBtn">🔨 Гулять и строить мир</button>
+          <button class="finaleActionBtn secondary" id="restartBtn">🔄 Сыграть заново</button>
+        </div>
+      </div>
+    </div>
+    <div class="mobile">
+      <div class="stick" id="stick"><div class="nub" id="nub"></div></div>
+      <div style="display:flex;align-items:end;pointer-events:none">
+        <button class="jump" id="jump">↑</button>
+        <button class="bite" id="bite">😋<small>КУСАТЬ</small></button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
