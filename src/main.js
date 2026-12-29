@@ -106,8 +106,9 @@ if (musicBtn) {
     handleToggleMusic();
   });
 }
-// Start gentle winter background music on first user interaction
-const bootMusicOnce = () => {
+// Start gentle winter background music on first user interaction (ignore music button itself)
+const bootMusicOnce = (e) => {
+  if (e && e.target === musicBtn) return;
   music.start();
   window.removeEventListener('pointerdown', bootMusicOnce);
   window.removeEventListener('keydown', bootMusicOnce);
