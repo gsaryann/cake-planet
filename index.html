@@ -47,7 +47,8 @@ function supportAt(x,z){
  for(const p of pieces){if(!p.alive)continue;const dx=Math.abs(x-p.x),dz=Math.abs(z-p.z);
   if(dx<SIZE*.5-PLAYER_RADIUS*.35&&dz<SIZE*.5-PLAYER_RADIUS*.35){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=p}}
  }
- return best?{y:heightAt(best.x,best.z)+.1,piece:best}:null;
+ // Несъедобное основание под всем островом: до него можно докопаться, но оно не исчезает.
+ return best?{y:heightAt(best.x,best.z)+.1,piece:best}:{y:GROUND_Y,piece:null};
 }
 function updateAim(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
@@ -87,7 +88,7 @@ function bite(){
  ui();if(eaten%8===0)toast('Ням! Откусил кусок торта 🍰')
 }
 let yaw=0,pitch=.28,keys={},move={x:0,y:0},drag=false,lastX=0,lastY=0;
-player.position.y=heightAt(0,0)-.15;player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;const PLAYER_RADIUS=.28,GROUND_Y=-2.4;
+const PLAYER_RADIUS=.28,GROUND_Y=-2.4;player.position.set(0,heightAt(0,0)-.15,0);player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;
 // Камера: свободный обзор мышью без удерживания кнопки (Pointer Lock).
 let mouseLocked=false;
 renderer.domElement.addEventListener('click',()=>{if(!('ontouchstart'in window)&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()});
@@ -107,11 +108,11 @@ const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
 let prev=performance.now();function animate(now){let dt=Math.min(.04,(now-prev)/1000);prev=now;let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+move.y;let len=Math.hypot(mx,mz);if(len>.08){mx/=Math.max(1,len);mz/=Math.max(1,len);let forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);let nx=THREE.MathUtils.clamp(player.position.x+(rightX*mx+forwardX*mz)*dt*5,-16.5,16.5),nz=THREE.MathUtils.clamp(player.position.z+(rightZ*mx+forwardZ*mz)*dt*5,-16.5,16.5);
  const currentFloor=supportAt(player.position.x,player.position.z),nextFloor=supportAt(nx,nz);
  let blocked=treeColliders.some(t=>Math.hypot(nx-t.x,nz-t.z)<t.r+PLAYER_RADIUS);
- if(!blocked&&Math.hypot(nx,nz)<17.2&&(!nextFloor||!currentFloor||Math.abs(nextFloor.y-currentFloor.y)<.65)){player.position.x=nx;player.position.z=nz;}
+ if(!blocked&&Math.hypot(nx,nz)<17.2&&(!nextFloor||!currentFloor||nextFloor.y<=currentFloor.y+.65)){player.position.x=nx;player.position.z=nz;}
  player.rotation.y=Math.atan2(rightX*mx+forwardX*mz,rightZ*mx+forwardZ*mz)}
  const floor=supportAt(player.position.x,player.position.z);
  if(floor&&player.position.y<=floor.y+.12){player.position.y=floor.y-.15;verticalVelocity=0}
- else{verticalVelocity-=16*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<GROUND_Y+.2){player.position.y=GROUND_Y+.2;verticalVelocity=0;toast('Ты упал! Ищи опору 🍰')}}
+ else{verticalVelocity-=16*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<GROUND_Y-.15){player.position.y=GROUND_Y-.15;verticalVelocity=0;}}
  for(let i=flyingCrumbs.length-1;i>=0;i--){const b=flyingCrumbs[i];const age=(now-b.born)/1000;b.vy-=7*dt;b.mesh.position.x+=b.vx*dt;b.mesh.position.y+=b.vy*dt;b.mesh.position.z+=b.vz*dt;b.mesh.rotation.x+=dt*5;if(age>1.1){scene.remove(b.mesh);flyingCrumbs.splice(i,1)}}
 updateAim();if(isEating){eatClock+=dt;if(eatClock>tools[level][3]){eatClock=0;bite()}}else eatClock=0;
 let target=new THREE.Vector3(player.position.x,player.position.y+1.35,player.position.z);camera.position.set(target.x,target.y+.18,target.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-pitch;
