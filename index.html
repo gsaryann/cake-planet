@@ -45,7 +45,7 @@ targetRing.rotation.x=-Math.PI/2;targetRing.visible=false;scene.add(targetRing);
 function supportAt(x,z){
  let best=null,bd=Infinity;
  for(const p of pieces){if(!p.alive)continue;const dx=Math.abs(x-p.x),dz=Math.abs(z-p.z);
-  if(dx<SIZE*.5-PLAYER_RADIUS*.35&&dz<SIZE*.5-PLAYER_RADIUS*.35){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=p}}
+  if(dx<=SIZE*.5+PLAYER_RADIUS&&dz<=SIZE*.5+PLAYER_RADIUS){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=p}}
  }
  // Несъедобное основание под всем островом: до него можно докопаться, но оно не исчезает.
  return best?{y:heightAt(best.x,best.z)+.1,piece:best}:{y:GROUND_Y,piece:null};
@@ -88,7 +88,7 @@ function bite(){
  ui();if(eaten%8===0)toast('Ням! Откусил кусок торта 🍰')
 }
 let yaw=0,pitch=.28,keys={},move={x:0,y:0},drag=false,lastX=0,lastY=0;
-const PLAYER_RADIUS=.28,GROUND_Y=-2.4;player.position.set(0,heightAt(0,0)-.15,0);player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;
+const PLAYER_RADIUS=.28,GROUND_Y=-2.4;player.position.set(0,heightAt(0,0)-.15,0);const spawnFloor=supportAt(0,0);if(spawnFloor)player.position.y=spawnFloor.y-.15;player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;
 // Камера: свободный обзор мышью без удерживания кнопки (Pointer Lock).
 let mouseLocked=false;
 renderer.domElement.addEventListener('click',()=>{if(!('ontouchstart'in window)&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()});
