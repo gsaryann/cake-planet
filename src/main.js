@@ -140,41 +140,132 @@ vortexRing.rotation.x = Math.PI / 2;
 vortexRing.visible = false;
 scene.add(vortexRing);
 
-// 3D Fireworks particle system for the Grand Finale
-const fireworks = [];
-const fwGeo = new THREE.SphereGeometry(0.14, 6, 6);
-const fwColors = [0xff4d6d, 0xffd447, 0x38f2c8, 0x5ab2ff, 0xc77dff, 0xff9f1c];
+// 3D Fireworks Launcher Box ("Коробка салюта") + Rising Rockets + Huge Bright Starbursts!
+const fireworkBox = new THREE.Group();
+const fwBoxBody = new THREE.Mesh(
+  new THREE.BoxGeometry(1.35, 0.72, 1.05),
+  new THREE.MeshStandardMaterial({
+    color: 0x263875,
+    emissive: 0x162452,
+    emissiveIntensity: 0.85,
+    roughness: 0.45,
+  })
+);
+fwBoxBody.position.y = 0.36;
+fireworkBox.add(fwBoxBody);
 
-function launchFireworkBurst(cx, cy, cz, count = 28) {
-  const baseColor = fwColors[Math.floor(Math.random() * fwColors.length)];
+const fwBoxStripe = new THREE.Mesh(
+  new THREE.BoxGeometry(1.4, 0.2, 1.1),
+  new THREE.MeshStandardMaterial({
+    color: 0xffd447,
+    emissive: 0xc98a00,
+    emissiveIntensity: 0.8,
+    roughness: 0.3,
+  })
+);
+fwBoxStripe.position.y = 0.42;
+fireworkBox.add(fwBoxStripe);
+
+// 6 mortar launch tubes sticking out of the top of the firework box
+const fwTubeMat = new THREE.MeshStandardMaterial({
+  color: 0xe83b5c,
+  emissive: 0x701124,
+  emissiveIntensity: 0.7,
+  roughness: 0.4,
+});
+const fwTubePositions = [];
+for (let row = -1; row <= 1; row += 2) {
+  for (let col = -1; col <= 1; col++) {
+    const tx = col * 0.36;
+    const tz = row * 0.22;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.42, 10), fwTubeMat);
+    tube.position.set(tx, 0.86, tz);
+    fireworkBox.add(tube);
+    fwTubePositions.push(new THREE.Vector3(tx, 1.08, tz));
+  }
+}
+const fwBoxLight = new THREE.PointLight(0xffb84d, 3.2, 14);
+fwBoxLight.position.set(0, 1.4, 0);
+fireworkBox.add(fwBoxLight);
+fireworkBox.visible = false;
+scene.add(fireworkBox);
+
+const fireworks = [];
+const fwRockets = [];
+const fwGeo = new THREE.SphereGeometry(0.24, 8, 6);
+const fwRocketGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.48, 8);
+const fwColors = [0xff3b6b, 0xffe44d, 0x2effc8, 0x4db8ff, 0xd87aff, 0xff8c24];
+
+const fwFlashLight = new THREE.PointLight(0xffffff, 0, 36);
+scene.add(fwFlashLight);
+
+function launchFireworkBurst(cx, cy, cz, count = 42, forcedColor = null) {
+  const baseColor = forcedColor ?? fwColors[Math.floor(Math.random() * fwColors.length)];
   const secondColor = fwColors[Math.floor(Math.random() * fwColors.length)];
+  fwFlashLight.position.set(cx, cy, cz);
+  fwFlashLight.color.setHex(baseColor);
+  fwFlashLight.intensity = 10;
+
   for (let i = 0; i < count; i++) {
     const col = i % 3 === 0 ? secondColor : baseColor;
-    const mat = new THREE.MeshBasicMaterial({ color: col });
+    const mat = new THREE.MeshBasicMaterial({ color: col, fog: false });
     const p = new THREE.Mesh(fwGeo, mat);
     p.position.set(cx, cy, cz);
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.acos(2 * Math.random() - 1);
-    const spd = 4.5 + Math.random() * 6.5;
+    const spd = 5.5 + Math.random() * 6.5;
     scene.add(p);
     fireworks.push({
       mesh: p,
       vx: Math.sin(phi) * Math.cos(theta) * spd,
-      vy: Math.cos(phi) * spd + 2.5,
+      vy: Math.cos(phi) * spd + 1.8,
       vz: Math.sin(phi) * Math.sin(theta) * spd,
       age: 0,
-      maxAge: 1.2 + Math.random() * 0.65,
+      maxAge: 1.35 + Math.random() * 0.6,
     });
   }
 }
 
-// 3D Gift Box dropped at the end!
+function shootRocketFromBox() {
+  if (!fireworkBox.visible) return;
+  const tubeOffset = fwTubePositions[Math.floor(Math.random() * fwTubePositions.length)];
+  const start = tubeOffset.clone().applyMatrix4(fireworkBox.matrixWorld);
+  const col = fwColors[Math.floor(Math.random() * fwColors.length)];
+  const rocket = new THREE.Mesh(
+    fwRocketGeo,
+    new THREE.MeshBasicMaterial({ color: col, fog: false })
+  );
+  rocket.position.copy(start);
+  scene.add(rocket);
+
+  // Small muzzle sparks at the tube!
+  launchFireworkBurst(start.x, start.y, start.z, 8, 0xffe46b);
+
+  fwRockets.push({
+    mesh: rocket,
+    color: col,
+    vx: (Math.random() - 0.5) * 2.6,
+    vy: 11.5 + Math.random() * 3.5,
+    vz: (Math.random() - 0.5) * 2.6,
+    targetY: start.y + 6.5 + Math.random() * 3.8,
+    sparkClock: 0,
+  });
+}
+
+// Bright self-illuminated 3D Gift Box dropped right in front of the player!
 const giftBox = new THREE.Group();
-const boxMat = new THREE.MeshStandardMaterial({ color: 0xe83b5c, roughness: 0.35 });
+const boxMat = new THREE.MeshStandardMaterial({
+  color: 0xff335c,
+  emissive: 0x8f102c,
+  emissiveIntensity: 0.9,
+  roughness: 0.3,
+});
 const ribbonMat = new THREE.MeshStandardMaterial({
-  color: 0xffd447,
-  roughness: 0.22,
-  metalness: 0.55,
+  color: 0xffe047,
+  emissive: 0xd49600,
+  emissiveIntensity: 0.95,
+  roughness: 0.2,
+  metalness: 0.45,
 });
 const boxBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.1), boxMat);
 boxBase.position.y = 0.48;
@@ -937,43 +1028,91 @@ function animate(now) {
       finaleDone = true;
       vortexRing.visible = false;
 
-      // Drop 3D Gift Box on the floor in front of the player — walk up to pick it up!
-      const fx = ps.x - Math.sin(yaw) * 4.2;
-      const fz = ps.z - Math.cos(yaw) * 4.2;
-      const fr = Math.hypot(fx, fz);
-      const clampedX = fr > WORLD.ISLAND_RADIUS - 2 ? (fx / fr) * (WORLD.ISLAND_RADIUS - 2) : fx;
-      const clampedZ = fr > WORLD.ISLAND_RADIUS - 2 ? (fz / fr) * (WORLD.ISLAND_RADIUS - 2) : fz;
-      giftBox.position.set(clampedX, Math.max(WORLD.BASE_Y, terrain.getHeightAt(clampedX, clampedZ)), clampedZ);
+      // Drop bright 3D Gift Box & 3D Firework Launcher Box directly in front of the player!
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+
+      const clampToPlatter = (x, z) => {
+        const r = Math.hypot(x, z);
+        if (r > WORLD.ISLAND_RADIUS - 2.2) {
+          return { x: (x / r) * (WORLD.ISLAND_RADIUS - 2.2), z: (z / r) * (WORLD.ISLAND_RADIUS - 2.2) };
+        }
+        return { x, z };
+      };
+
+      const gp = clampToPlatter(ps.x + fwdX * 3.6, ps.z + fwdZ * 3.6);
+      giftBox.position.set(gp.x, Math.max(WORLD.BASE_Y, terrain.getHeightAt(gp.x, gp.z)), gp.z);
       giftBox.visible = true;
       giftWaitingPickup = true;
 
-      // Launch initial Fireworks barrage!
+      // Place Firework Launcher Box ("Коробка салюта") right ahead of the gift box in plain view!
+      const bp = clampToPlatter(ps.x + fwdX * 7.6, ps.z + fwdZ * 7.6);
+      fireworkBox.position.set(bp.x, Math.max(WORLD.BASE_Y, terrain.getHeightAt(bp.x, bp.z)), bp.z);
+      fireworkBox.rotation.y = yaw;
+      fireworkBox.visible = true;
+      fireworkBox.updateMatrixWorld(true);
+
+      // Immediately launch a salvo of rockets right out of the Firework Box in front of you!
       visuals.playUnlockSound();
-      for (let i = 0; i < 5; i++) {
-        launchFireworkBurst(
-          ps.x + (Math.random() - 0.5) * 18,
-          8 + Math.random() * 7,
-          ps.z + (Math.random() - 0.5) * 18,
-          32
-        );
-      }
+      shootRocketFromBox();
+      setTimeout(() => shootRocketFromBox(), 180);
+      setTimeout(() => shootRocketFromBox(), 360);
 
       syncUI();
-      ui.showToast('🎆 ВСЁ СХАВАЛ! Подойди к подарку 🎁 на полу, чтобы забрать его!');
+      ui.showToast('🎆 ВСЁ СХАВАЛ! Салют прямо перед тобой — подойди к подарку 🎁!');
     }
   }
 
-  // Smoothly transition sky to starry night for the fireworks finale!
+  // Smoothly transition sky to starry night for the fireworks finale (keeping scene readable!)
   const targetNight = finaleDone ? 1 : 0;
   if (Math.abs(nightMix - targetNight) > 0.001) {
-    nightMix += (targetNight - nightMix) * Math.min(1, dt * 1.4);
+    nightMix += (targetNight - nightMix) * Math.min(1, dt * 1.6);
     scene.background.copy(daySkyColor).lerp(nightSkyColor, nightMix);
     scene.fog.color.copy(scene.background);
     hemiLight.color.copy(dayHemiSky).lerp(nightHemiSky, nightMix);
     hemiLight.groundColor.copy(dayHemiGround).lerp(nightHemiGround, nightMix);
-    hemiLight.intensity = THREE.MathUtils.lerp(1.9, 0.75, nightMix);
-    sun.intensity = THREE.MathUtils.lerp(3.0, 0.45, nightMix);
+    hemiLight.intensity = THREE.MathUtils.lerp(1.9, 1.15, nightMix);
+    sun.intensity = THREE.MathUtils.lerp(3.0, 0.95, nightMix);
     starMat.opacity = nightMix * 0.95;
+  }
+
+  if (fwFlashLight.intensity > 0.05) {
+    fwFlashLight.intensity *= Math.pow(0.05, dt);
+  } else {
+    fwFlashLight.intensity = 0;
+  }
+
+  // Update rising Firework Rockets shooting out of the Firework Box!
+  for (let i = fwRockets.length - 1; i >= 0; i--) {
+    const r = fwRockets[i];
+    r.mesh.position.x += r.vx * dt;
+    r.mesh.position.y += r.vy * dt;
+    r.mesh.position.z += r.vz * dt;
+    r.sparkClock += dt;
+    if (r.sparkClock >= 0.045) {
+      r.sparkClock = 0;
+      const trail = new THREE.Mesh(
+        fwGeo,
+        new THREE.MeshBasicMaterial({ color: 0xffe484, fog: false })
+      );
+      trail.scale.setScalar(0.45);
+      trail.position.copy(r.mesh.position);
+      scene.add(trail);
+      fireworks.push({
+        mesh: trail,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: -1.2,
+        vz: (Math.random() - 0.5) * 0.8,
+        age: 0,
+        maxAge: 0.35,
+      });
+    }
+    if (r.mesh.position.y >= r.targetY) {
+      launchFireworkBurst(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, 46, r.color);
+      scene.remove(r.mesh);
+      r.mesh.material.dispose();
+      fwRockets.splice(i, 1);
+    }
   }
 
   // Ongoing celebratory fireworks & waiting for player to walk up and collect the 3D Gift Box!
@@ -992,13 +1131,8 @@ function animate(now) {
         targetRing.material.color.setHex(0x38f29e);
         giftBox.visible = false;
         visuals.playUnlockSound();
-        for (let i = 0; i < 7; i++) {
-          launchFireworkBurst(
-            ps.x + (Math.random() - 0.5) * 14,
-            6 + Math.random() * 8,
-            ps.z + (Math.random() - 0.5) * 14,
-            34
-          );
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => shootRocketFromBox(), i * 140);
         }
         syncUI();
         ui.showFinaleEnding(eaten, coins);
@@ -1006,14 +1140,9 @@ function animate(now) {
     }
 
     fireworkClock += dt;
-    if (fireworkClock >= 0.65) {
+    if (fireworkClock >= 0.55) {
       fireworkClock = 0;
-      launchFireworkBurst(
-        ps.x + (Math.random() - 0.5) * 24,
-        8 + Math.random() * 9,
-        ps.z + (Math.random() - 0.5) * 24,
-        26
-      );
+      shootRocketFromBox();
     }
   }
 
