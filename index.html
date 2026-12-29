@@ -11,7 +11,7 @@ scene.add(new THREE.HemisphereLight(0xe5faff,0x95614b,2.0));const sun=new THREE.
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const sponge=mat(0xe9a65f),sponge2=mat(0xf4c47d),cream=mat(0xffe7d0),icing=mat(0xffc7d7),choc=mat(0x75402f),leaf=mat(0x5ca66a),leaf2=mat(0x8bc978),berry=mat(0xe84c62),wood=mat(0x9a6040);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(80,80),mat(0x79c6a0));ground.rotation.x=-Math.PI/2;ground.position.y=-2.4;ground.receiveShadow=true;scene.add(ground);
-const group=new THREE.Group();scene.add(group);const pieces=[];const SIZE=1.35,COUNT=25;
+const group=new THREE.Group();scene.add(group);const pieces=[];const treeColliders=[];const SIZE=1.35,COUNT=25;
 function heightAt(x,z){let d=Math.hypot(x,z),edge=Math.max(0,1-d/18);return .35+Math.max(0,edge)*2.1+Math.sin(x*.31)*.35+Math.cos(z*.27)*.32+Math.sin((x+z)*.19)*.22}
 function cakePiece(x,z){let h=heightAt(x,z),g=new THREE.Group();g.position.set(x,0,z);let base=new THREE.Mesh(new THREE.BoxGeometry(SIZE,h,SIZE),sponge);base.position.y=h/2-.2;base.castShadow=true;base.receiveShadow=true;g.add(base);let stripe=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.015,.13,SIZE+.015),cream);stripe.position.y=h*.48;g.add(stripe);let top=new THREE.Mesh(new THREE.BoxGeometry(SIZE+.04,.2,SIZE+.04),icing);top.position.y=h+.0;top.castShadow=true;g.add(top);
 if(Math.random()<.14){let berryMesh=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),berry);berryMesh.position.set((Math.random()-.5)*.7,h+.18,(Math.random()-.5)*.7);berryMesh.scale.set(1,.8,1.15);g.add(berryMesh)}
@@ -20,7 +20,7 @@ for(let ix=-COUNT/2;ix<COUNT/2;ix++)for(let iz=-COUNT/2;iz<COUNT/2;iz++){let x=i
 // hills made from larger cake mounds
 for(let i=0;i<9;i++){let a=i/9*Math.PI*2, x=Math.cos(a)*10,z=Math.sin(a)*10;let h=2+Math.random()*1.7;let mound=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.1,h,7,1),sponge2);mound.position.set(x,h/2,z);mound.rotation.y=Math.random();mound.castShadow=true;mound.receiveShadow=true;scene.add(mound);let cap=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.25,.25,7),icing);cap.position.set(x,h+.02,z);cap.rotation.y=mound.rotation.y;scene.add(cap)}
 // candy trees and lollipop flowers
-for(let i=0;i<48;i++){let a=Math.random()*Math.PI*2,r=4+Math.random()*12,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>16)continue;let y=heightAt(x,z);if(Math.random()<.7){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.15,7),wood);trunk.position.set(x,y+.6,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(.75,9,7),Math.random()<.5?leaf:leaf2);crown.position.set(x,y+1.55,z);crown.scale.set(1,1.1,1);crown.castShadow=true;scene.add(crown);if(Math.random()<.3){let fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),berry);fruit.position.set(x+.35,y+1.5,z+.2);scene.add(fruit)}}else{let stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.65,6),leaf);stem.position.set(x,y+.32,z);scene.add(stem);let flower=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),mat(0xffd05b));flower.position.set(x,y+.75,z);scene.add(flower)}}
+for(let i=0;i<48;i++){let a=Math.random()*Math.PI*2,r=4+Math.random()*12,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>16)continue;let y=heightAt(x,z);if(Math.random()<.7){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.15,7),wood);trunk.position.set(x,y+.6,z);trunk.castShadow=true;scene.add(trunk);treeColliders.push({x,z,r:.48});let crown=new THREE.Mesh(new THREE.SphereGeometry(.75,9,7),Math.random()<.5?leaf:leaf2);crown.position.set(x,y+1.55,z);crown.scale.set(1,1.1,1);crown.castShadow=true;scene.add(crown);if(Math.random()<.3){let fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),berry);fruit.position.set(x+.35,y+1.5,z+.2);scene.add(fruit)}}else{let stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.65,6),leaf);stem.position.set(x,y+.32,z);scene.add(stem);let flower=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),mat(0xffd05b));flower.position.set(x,y+.75,z);scene.add(flower)}}
 // floating candy clouds
 for(let i=0;i<12;i++){let cloud=new THREE.Group();let x=(Math.random()-.5)*65,z=(Math.random()-.5)*65,y=13+Math.random()*9;for(let j=0;j<4;j++){let puff=new THREE.Mesh(new THREE.SphereGeometry(1.15,9,7),mat(0xffffff,.98));puff.position.set(j*.8,Math.random()*.4,0);puff.scale.set(1.2,.65,.8);cloud.add(puff)}cloud.position.set(x,y,z);scene.add(cloud)}
 // player model
@@ -42,6 +42,13 @@ const raycaster=new THREE.Raycaster();raycaster.far=9;let aimedPiece=null;
 const aimLabel=document.querySelector('#aimLabel');
 const targetRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95}));
 targetRing.rotation.x=-Math.PI/2;targetRing.visible=false;scene.add(targetRing);
+function supportAt(x,z){
+ let best=null,bd=Infinity;
+ for(const p of pieces){if(!p.alive)continue;const dx=Math.abs(x-p.x),dz=Math.abs(z-p.z);
+  if(dx<SIZE*.5-PLAYER_RADIUS*.35&&dz<SIZE*.5-PLAYER_RADIUS*.35){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=p}}
+ }
+ return best?{y:heightAt(best.x,best.z)+.1,piece:best}:null;
+}
 function updateAim(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const roots=pieces.filter(p=>p.alive).map(p=>p.mesh);
@@ -55,22 +62,46 @@ function updateAim(){
   aimLabel.textContent='Кусать · '+tools[level][0];
  }else{targetRing.visible=false;aimLabel.textContent='Наведи прицел на торт'}
 }
+function makeCrumbs(piece){
+ const pos=new THREE.Vector3(piece.x,heightAt(piece.x,piece.z)+.25,piece.z);
+ for(let i=0;i<5;i++){
+  const bit=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.16),i%2?cream:sponge2);
+  bit.position.copy(pos);bit.position.x+=(Math.random()-.5)*.65;bit.position.z+=(Math.random()-.5)*.65;
+  bit.castShadow=true;scene.add(bit);
+  const vx=(Math.random()-.5)*2, vz=(Math.random()-.5)*2, vy=1.5+Math.random()*1.5, born=performance.now();
+  flyingCrumbs.push({mesh:bit,vx,vy,vz,born});
+ }
+}
+const flyingCrumbs=[];
 function bite(){
  if(!aimedPiece||!aimedPiece.alive){toast('Наведи прицел на кусок торта');return}
- const best=aimedPiece;best.alive=false;group.remove(best.mesh);targetRing.visible=false;eaten++;crumbs+=1+(Math.random()<.35?1:0);
+ // Инструмент вырезает неровный фрагмент из нескольких соседних блоков.
+ const center=aimedPiece, candidates=pieces.filter(p=>p.alive&&Math.hypot(p.x-center.x,p.z-center.z)<(level>=3?2.05:level===2?1.65:1.35));
+ candidates.sort((a,b)=>Math.hypot(a.x-center.x,a.z-center.z)-Math.hypot(b.x-center.x,b.z-center.z));
+ const maxBites=[1,2,3,4,5][level], count=Math.min(maxBites,candidates.length);
+ for(const p of candidates.slice(0,count)){
+  p.alive=false;group.remove(p.mesh);makeCrumbs(p);eaten++;crumbs+=1+(Math.random()<.35?1:0);
+ }
+ targetRing.visible=false;
  if(level<tools.length-1&&crumbs>=tools[level+1][2]){level++;setTool();toast('Новый инструмент: '+tools[level][0])}
- ui();if(eaten%8===0)toast('Ням! Ты съел часть острова 🍰')
+ ui();if(eaten%8===0)toast('Ням! Откусил кусок торта 🍰')
 }
 let yaw=0,pitch=.28,keys={},move={x:0,y:0},drag=false,lastX=0,lastY=0;
-player.position.y=heightAt(0,0)-.15;player.visible=false;firstPersonRig.visible=true;
+player.position.y=heightAt(0,0)-.15;player.visible=false;firstPersonRig.visible=true;let verticalVelocity=0;const PLAYER_RADIUS=.28,GROUND_Y=-2.4;
 renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-= (e.clientX-lastX)*.006;pitch=Math.max(-.65,Math.min(.65,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')isEating=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')isEating=false});
 const biteBtn=document.querySelector('#bite');biteBtn.addEventListener('pointerdown',e=>{e.preventDefault();isEating=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>biteBtn.addEventListener(ev,()=>isEating=false));
 const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);updateStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e)});function updateStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);move.x=Math.cos(a)*len/38;move.y=Math.sin(a)*len/38;nub.style.transform='translate('+move.x*38+'px,'+move.y*38+'px)'}function resetStick(){stickId=null;move={x:0,y:0};nub.style.transform=''}
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stick.addEventListener(ev,resetStick));
 let prev=performance.now();function animate(now){let dt=Math.min(.04,(now-prev)/1000);prev=now;let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+move.y;let len=Math.hypot(mx,mz);if(len>.08){mx/=Math.max(1,len);mz/=Math.max(1,len);let forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);let nx=THREE.MathUtils.clamp(player.position.x+(rightX*mx+forwardX*mz)*dt*5,-16.5,16.5),nz=THREE.MathUtils.clamp(player.position.z+(rightZ*mx+forwardZ*mz)*dt*5,-16.5,16.5);
-// Коллизия: не даём персонажу выходить за остров и проваливаться ниже поверхности
-if(Math.hypot(nx,nz)<16.7){player.position.x=nx;player.position.z=nz;}player.position.y=heightAt(player.position.x,player.position.z)-.15;player.rotation.y=Math.atan2(rightX*mx+forwardX*mz,rightZ*mx+forwardZ*mz)}
+ const currentFloor=supportAt(player.position.x,player.position.z),nextFloor=supportAt(nx,nz);
+ let blocked=treeColliders.some(t=>Math.hypot(nx-t.x,nz-t.z)<t.r+PLAYER_RADIUS);
+ if(!blocked&&Math.hypot(nx,nz)<17.2&&(!nextFloor||!currentFloor||Math.abs(nextFloor.y-currentFloor.y)<.65)){player.position.x=nx;player.position.z=nz;}
+ player.rotation.y=Math.atan2(rightX*mx+forwardX*mz,rightZ*mx+forwardZ*mz)}
+ const floor=supportAt(player.position.x,player.position.z);
+ if(floor&&player.position.y<=floor.y+.12){player.position.y=floor.y-.15;verticalVelocity=0}
+ else{verticalVelocity-=16*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<GROUND_Y+.2){player.position.y=GROUND_Y+.2;verticalVelocity=0;toast('Ты упал! Ищи опору 🍰')}}
+ for(let i=flyingCrumbs.length-1;i>=0;i--){const b=flyingCrumbs[i];const age=(now-b.born)/1000;b.vy-=7*dt;b.mesh.position.x+=b.vx*dt;b.mesh.position.y+=b.vy*dt;b.mesh.position.z+=b.vz*dt;b.mesh.rotation.x+=dt*5;if(age>1.1){scene.remove(b.mesh);flyingCrumbs.splice(i,1)}}
 updateAim();if(isEating){eatClock+=dt;if(eatClock>tools[level][3]){eatClock=0;bite()}}else eatClock=0;
 let target=new THREE.Vector3(player.position.x,player.position.y+1.35,player.position.z);camera.position.set(target.x,target.y+.18,target.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-pitch;
 body.rotation.x=isEating?Math.sin(now*.018)*.16:0;toolMesh.rotation.z=isEating?Math.sin(now*.025)*.25:0;firstPersonRig.position.y=-.38+(isEating?Math.sin(now*.025)*.12:0);fpTool.rotation.x=isEating?Math.sin(now*.025)*.22:0;
