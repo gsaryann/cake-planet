@@ -90,6 +90,11 @@ export function createControls(canvas, callbacks) {
       callbacks.onToggleBuildMode?.();
       return;
     }
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      callbacks.onToggleMusic?.();
+      return;
+    }
     if (e.code === 'Escape' && callbacks.isPaused?.()) {
       callbacks.onCloseShop?.();
       return;

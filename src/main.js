@@ -8,11 +8,12 @@ import { createPlayerVisuals } from './player.js';
 import { createControls } from './controls.js';
 import { createUI } from './ui.js';
 import { createPets } from './pets.js';
+import { createMusic } from './music.js';
 
-// Scene & Renderer
+// Scene & Renderer (Crisp snowy winter sky!)
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87d8f5);
-scene.fog = new THREE.Fog(0x87d8f5, 38, 105);
+scene.background = new THREE.Color(0xb6dff5);
+scene.fog = new THREE.Fog(0xb6dff5, 36, 102);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.08, 180);
 
@@ -26,12 +27,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 document.body.appendChild(renderer.domElement);
 
-// Bright sunny suburban lighting (transitions smoothly to starry night for finale fireworks!)
-const daySkyColor = new THREE.Color(0x87d8f5);
+// Bright sunny winter lighting (transitions smoothly to starry night for finale fireworks!)
+const daySkyColor = new THREE.Color(0xb6dff5);
 const nightSkyColor = new THREE.Color(0x0b1228);
-const dayHemiSky = new THREE.Color(0xeefaff);
+const dayHemiSky = new THREE.Color(0xf2fbff);
 const nightHemiSky = new THREE.Color(0x2d4170);
-const dayHemiGround = new THREE.Color(0x8e6b4f);
+const dayHemiGround = new THREE.Color(0x9fb5c9);
 const nightHemiGround = new THREE.Color(0x1e1828);
 
 const hemiLight = new THREE.HemisphereLight(0xeefaff, 0x8e6b4f, 1.9);
@@ -73,7 +74,51 @@ const starMat = new THREE.PointsMaterial({
 const starField = new THREE.Points(starGeo, starMat);
 scene.add(starField);
 
+// Falling 3D winter snowflakes across the whole Cake Planet!
+const snowCount = 520;
+const snowPos = new Float32Array(snowCount * 3);
+for (let i = 0; i < snowCount; i++) {
+  snowPos[i * 3] = (Math.random() - 0.5) * 46;
+  snowPos[i * 3 + 1] = Math.random() * 22;
+  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 46;
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowMat = new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 0.24,
+  transparent: true,
+  opacity: 0.88,
+  depthWrite: false,
+});
+const snowField = new THREE.Points(snowGeo, snowMat);
+scene.add(snowField);
+
+const music = createMusic();
+const musicBtn = document.querySelector('#musicBtn');
+function handleToggleMusic() {
+  const on = music.toggle();
+  if (musicBtn) musicBtn.textContent = on ? '🎵 Музыка: ВКЛ (M)' : '🔇 Музыка: ВЫКЛ (M)';
+}
+if (musicBtn) {
+  musicBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleToggleMusic();
+  });
+}
+// Start gentle winter background music on first user interaction
+const bootMusicOnce = () => {
+  music.start();
+  window.removeEventListener('pointerdown', bootMusicOnce);
+  window.removeEventListener('keydown', bootMusicOnce);
+};
+window.addEventListener('pointerdown', bootMusicOnce);
+window.addEventListener('keydown', bootMusicOnce);
+
 let nightMix = 0;
+let fireworkTotalTime = 0;
+let fireworksFinished = false;
+const MAX_FIREWORK_SECONDS = 120; // 2 minutes max!
 
 // Build world systems
 const textures = createTextures();
@@ -491,6 +536,7 @@ const ui = createUI({
   onFindUneaten: () => toggleFinder(),
   onTriggerFinale: () => triggerFinale(),
   onToggleBuildMode: () => toggleBuildMode(),
+  onToggleMusic: () => handleToggleMusic(),
   onOpenGift: () => {
     const ps = physics.playerState;
     visuals.playUnlockSound();
@@ -614,7 +660,7 @@ function describeTerrainPoint(pt) {
   if ((ax < WORLD.SIDEWALK_HALF_WIDTH || az < WORLD.SIDEWALK_HALF_WIDTH) && r < 18.1) {
     return { label: 'Тротуар', edible: true };
   }
-  return { label: 'Трава и земля', edible: true };
+  return { label: 'Снег и сугроб ❄️', edible: true };
 }
 
 function updateAim() {
@@ -889,6 +935,7 @@ const controls = createControls(renderer.domElement, {
   onFindUneaten: () => toggleFinder(),
   onTriggerFinale: () => triggerFinale(),
   onToggleBuildMode: () => toggleBuildMode(),
+  onToggleMusic: () => handleToggleMusic(),
   onToggleCheats: () => toggleCheatPanel(),
   onCheat: (code) => runCheat(code),
   onOpenGift: () => {
@@ -1052,14 +1099,18 @@ function animate(now) {
       fireworkBox.visible = true;
       fireworkBox.updateMatrixWorld(true);
 
-      // Immediately launch a salvo of rockets right out of the Firework Box in front of you!
+      // Switch music to upbeat Jingle Bells & launch salvo of rockets right out of the Firework Box!
+      music.start();
+      music.setMode('jingle');
+      fireworkTotalTime = 0;
+      fireworksFinished = false;
       visuals.playUnlockSound();
       shootRocketFromBox();
       setTimeout(() => shootRocketFromBox(), 180);
       setTimeout(() => shootRocketFromBox(), 360);
 
       syncUI();
-      ui.showToast('🎆 ВСЁ СХАВАЛ! Салют прямо перед тобой — подойди к подарку 🎁!');
+      ui.showToast('🎆 ВСЁ СХАВАЛ! Салют под Jingle Bells прямо перед тобой — подойди к подарку 🎁!');
     }
   }
 
@@ -1139,12 +1190,34 @@ function animate(now) {
       }
     }
 
-    fireworkClock += dt;
-    if (fireworkClock >= 0.55) {
-      fireworkClock = 0;
-      shootRocketFromBox();
+    // Stop launching fireworks automatically after 2 minutes (120 seconds)
+    if (!fireworksFinished) {
+      fireworkTotalTime += dt;
+      if (fireworkTotalTime >= MAX_FIREWORK_SECONDS) {
+        fireworksFinished = true;
+        ui.showToast('🎆 Праздничный салют завершился! (2 минуты)');
+      } else {
+        fireworkClock += dt;
+        if (fireworkClock >= 0.55) {
+          fireworkClock = 0;
+          shootRocketFromBox();
+        }
+      }
     }
   }
+
+  // Animate gently falling 3D winter snowflakes
+  const sArr = snowGeo.attributes.position.array;
+  for (let i = 0; i < snowCount; i++) {
+    sArr[i * 3 + 1] -= (1.35 + (i % 5) * 0.2) * dt;
+    sArr[i * 3] += Math.sin(now * 0.001 + i) * 0.28 * dt;
+    if (sArr[i * 3 + 1] < 0) {
+      sArr[i * 3 + 1] = 20 + Math.random() * 4;
+      sArr[i * 3] = (Math.random() - 0.5) * 46;
+      sArr[i * 3 + 2] = (Math.random() - 0.5) * 46;
+    }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
 
   // Update fireworks particles
   for (let i = fireworks.length - 1; i >= 0; i--) {

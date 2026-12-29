@@ -233,49 +233,50 @@ export function createTerrain(scene, textures) {
         float az = abs(wp.z);
         float distR = length(wp.xz);
 
-        // --- 1. Stylized city exterior surface ---
-        float grassN = cpNoise(wp.xz * 1.45) * 0.55 + cpNoise(wp.xz * 5.2) * 0.45;
-        vec3 turfCol = mix(vec3(0.32, 0.62, 0.25), vec3(0.49, 0.77, 0.34), grassN);
+        // --- 1. Stylized WINTER city exterior surface ---
+        float snowN = cpNoise(wp.xz * 1.5) * 0.55 + cpNoise(wp.xz * 5.8) * 0.45;
+        float sparkle = smoothstep(0.84, 0.96, cpNoise(wp.xz * 26.0));
+        vec3 turfCol = mix(vec3(0.84, 0.92, 0.98), vec3(0.97, 0.99, 1.0), snowN) + sparkle * 0.08;
 
-        // Sidewalk concrete tiles
+        // Frosty snowy concrete sidewalks
         bool onRoad = (ax < 2.05 || az < 2.05) && distR < 17.8;
         bool onSidewalk = !onRoad && (ax < 2.95 || az < 2.95) && distR < 18.1;
         vec3 surfCol = turfCol;
-        float surfRough = 0.90;
+        float surfRough = 0.85;
 
         if (onSidewalk) {
           float tileX = abs(fract(wp.x * 0.85) - 0.5);
           float tileZ = abs(fract(wp.z * 0.85) - 0.5);
           float grout = smoothstep(0.45, 0.49, max(tileX, tileZ));
-          float grain = cpNoise(wp.xz * 12.0) * 0.06;
-          surfCol = vec3(0.77, 0.76, 0.71) - grout * 0.14 + grain;
-          // Curb line along road edge
+          float frost = cpNoise(wp.xz * 6.0) * 0.14;
+          surfCol = vec3(0.76, 0.83, 0.90) - grout * 0.12 + frost;
           float curb = smoothstep(2.14, 2.05, min(ax, az));
-          surfCol = mix(surfCol, vec3(0.60, 0.59, 0.55), curb * 0.55);
-          surfRough = 0.86;
+          surfCol = mix(surfCol, vec3(0.62, 0.70, 0.78), curb * 0.5);
+          surfRough = 0.78;
         } else if (onRoad) {
-          float aspGrain = cpNoise(wp.xz * 16.0) * 0.07;
-          surfCol = vec3(0.24, 0.26, 0.29) + aspGrain;
-          surfRough = 0.82;
+          float aspGrain = cpNoise(wp.xz * 14.0) * 0.08;
+          float roadSnow = smoothstep(0.62, 0.88, cpNoise(wp.xz * 1.8)) * 0.28;
+          surfCol = mix(vec3(0.26, 0.30, 0.36) + aspGrain, vec3(0.86, 0.92, 0.98), roadSnow);
+          surfRough = 0.72;
 
           // Yellow dashed centerlines
           bool dashX = (az < 0.075 && ax > 3.15 && fract(wp.x * 0.42) < 0.55);
           bool dashZ = (ax < 0.075 && az > 3.15 && fract(wp.z * 0.42) < 0.55);
           if (dashX || dashZ) {
-            surfCol = vec3(0.95, 0.83, 0.36);
+            surfCol = vec3(0.95, 0.84, 0.42);
           }
 
           // White crosswalk stripes around intersection
           bool crossX = (ax > 2.25 && ax < 3.0 && az < 1.85 && fract(wp.z * 2.1) < 0.52);
           bool crossZ = (az > 2.25 && az < 3.0 && ax < 1.85 && fract(wp.x * 2.1) < 0.52);
           if (crossX || crossZ) {
-            surfCol = vec3(0.94, 0.94, 0.92);
+            surfCol = vec3(0.94, 0.97, 1.0);
           }
         }
 
-        // Subtle dirt/crust on steep outer island cliff rim
+        // Snowy icy cliff rim
         float rimDirt = smoothstep(18.3, 19.3, distR);
-        surfCol = mix(surfCol, vec3(0.45, 0.31, 0.20), rimDirt * 0.65);
+        surfCol = mix(surfCol, vec3(0.75, 0.86, 0.95), rimDirt * 0.65);
 
         // --- 2. Multi-layered realistic cake interior ---
         float wave = sin(wp.x * 1.45) * 0.032 + cos(wp.z * 1.55) * 0.032 + sin((wp.x - wp.z) * 2.6) * 0.016;

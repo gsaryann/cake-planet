@@ -104,9 +104,10 @@ export function createCity(scene, terrain, textures) {
   const mats = {
     wood: std(0x7a5035, 0.88),
     darkWood: std(0x543726, 0.88),
-    leafA: std(0x3a8c44, 0.86),
-    leafB: std(0x54a84d, 0.86),
-    roof: new THREE.MeshStandardMaterial({ map: textures.shingles, roughness: 0.82 }),
+    leafA: std(0x1f6e43, 0.84),
+    leafB: std(0x2b8552, 0.84),
+    snow: std(0xf2f8ff, 0.82),
+    roof: new THREE.MeshStandardMaterial({ color: 0xeaf4ff, map: textures.shingles, roughness: 0.78 }),
     window: std(0x9be2f5, 0.18, 0.2),
     frame: std(0xf4f2eb, 0.65),
     hydrant: std(0xf5b81d, 0.28, 0.15),
@@ -493,37 +494,74 @@ export function createCity(scene, terrain, textures) {
     });
   }
 
-  // --- 6. Lush Suburban Tree ---
+  // --- 6. Snowy Festive Christmas Pine Tree ---
   function addTree(x, z, scale = 1) {
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15 * scale, 0.24 * scale, 1.5 * scale, 9),
+      new THREE.CylinderGeometry(0.15 * scale, 0.24 * scale, 1.15 * scale, 9),
       mats.wood
     );
-    trunk.position.y = 0.75 * scale;
+    trunk.position.y = 0.58 * scale;
     g.add(trunk);
 
-    const leafMat = Math.random() < 0.5 ? mats.leafA : mats.leafB;
-    const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0 * scale, 2), leafMat);
-    crown1.position.y = 2.0 * scale;
-    crown1.scale.set(1, 1.08, 0.96);
-    g.add(crown1);
+    // 3 tiered pine cones with snowy caps!
+    const tiers = [
+      { y: 1.45, r: 1.15, h: 1.25 },
+      { y: 2.25, r: 0.88, h: 1.1 },
+      { y: 2.95, r: 0.58, h: 0.9 },
+    ];
+    for (const t of tiers) {
+      const pine = new THREE.Mesh(
+        new THREE.ConeGeometry(t.r * scale, t.h * scale, 8),
+        Math.random() < 0.5 ? mats.leafA : mats.leafB
+      );
+      pine.position.y = t.y * scale;
+      g.add(pine);
 
-    const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62 * scale, 1), mats.leafA);
-    crown2.position.set(0.5 * scale, 1.85 * scale, 0.22 * scale);
-    g.add(crown2);
+      const snowCap = new THREE.Mesh(
+        new THREE.ConeGeometry(t.r * 0.72 * scale, t.h * 0.42 * scale, 8),
+        mats.snow
+      );
+      snowCap.position.y = (t.y + t.h * 0.3) * scale;
+      g.add(snowCap);
+    }
 
-    const crown3 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 * scale, 1), mats.leafB);
-    crown3.position.set(-0.46 * scale, 1.78 * scale, -0.26 * scale);
-    g.add(crown3);
+    // Glowing festive ornaments + golden star on top!
+    const orbColors = [0xff3b5c, 0xffd447, 0x38d9ff];
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11 * scale, 8, 6),
+        new THREE.MeshStandardMaterial({
+          color: orbColors[i % orbColors.length],
+          emissive: orbColors[i % orbColors.length],
+          emissiveIntensity: 0.55,
+          roughness: 0.25,
+        })
+      );
+      orb.position.set(Math.cos(a) * 0.78 * scale, 1.55 * scale, Math.sin(a) * 0.78 * scale);
+      g.add(orb);
+    }
+
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18 * scale, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0xffe44d,
+        emissive: 0xffb800,
+        emissiveIntensity: 0.7,
+        roughness: 0.2,
+      })
+    );
+    star.position.y = 3.5 * scale;
+    g.add(star);
 
     return registerObject({
       group: g,
-      name: 'Дерево',
+      name: 'Новогодняя ёлка',
       x,
       z,
       radius: 0.95 * scale,
-      height: 3.1 * scale,
+      height: 3.5 * scale,
       maxHp: 5,
       crumbReward: 5,
       biteScale: 0.3,
