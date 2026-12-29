@@ -101,7 +101,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch
 renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&e.pointerType==='touch'){yaw-=(e.clientX-touchX)*.005;pitch=Math.max(-.72,Math.min(.72,pitch+(e.clientY-touchY)*.005));touchX=e.clientX;touchY=e.clientY;}});
 addEventListener('pointerup',e=>{if(e.pointerType==='touch')touchLook=false;});addEventListener('pointercancel',()=>touchLook=false);
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-function jump(){if(grounded){verticalVelocity=6.2;grounded=false;}}\naddEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE')isEating=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')isEating=false});
+function jump(){if(grounded){verticalVelocity=6.2;grounded=false;}}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE')isEating=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')isEating=false});
 renderer.domElement.addEventListener('dblclick',e=>{if(e.button===0){e.preventDefault();bite();}});
 renderer.domElement.addEventListener('contextmenu',e=>{e.preventDefault();bite();});
 document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});\nconst biteBtn=document.querySelector('#bite');biteBtn.addEventListener('pointerdown',e=>{e.preventDefault();isEating=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>biteBtn.addEventListener(ev,()=>isEating=false));
