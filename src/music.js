@@ -86,7 +86,7 @@ export function createMusic() {
     stepIndex++;
 
     const durSec = (beats * beatMs) / 1000;
-    playBellNote(NOTE[noteName] || 0, durSec, mode === 'jingle' ? 0.24 : 0.17);
+    playBellNote(NOTE[noteName] || 0, durSec, mode === 'jingle' ? 0.09 : 0.06);
 
     timerId = setTimeout(scheduleNext, beats * beatMs);
   }
